@@ -20,7 +20,7 @@
 #overlay{position:fixed;inset:0;background:#050a16dd;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 #card{max-width:480px;background:#101d35;border:1px solid #7daeff66;border-radius:16px;padding:22px;box-shadow:0 15px 50px #0009}
 #card h1{font-size:24px;margin:0 0 8px}#card p{line-height:1.45;color:#d6e5ff;font-size:14px}
-#start{padding:13px 28px;border:0;border-radius:24px;background:#e2b94e;color:#171323;font-weight:900;font-size:16px}
+#start{position:relative;z-index:5;touch-action:manipulation;cursor:pointer;padding:13px 28px;border:0;border-radius:24px;background:#e2b94e;color:#171323;font-weight:900;font-size:16px}
 .small{font-size:11px;color:#9eb7da}
 </style>
 </head>
@@ -42,7 +42,7 @@
   <button class="btn cosbtn" id="meteor">METEOROS</button>
  </div>
 </div>
-<div id="overlay"><div id="card"><h1>SAINT SEIYA<br>Prueba de combate</h1><p>Seiya se enfrenta a Cassios por la armadura de Pegaso. Prototipo 3D táctil con personajes articulados y animaciones: muévete con el círculo izquierdo, esquiva, bloquea y usa los Meteoros de Pegaso cuando tengas cosmos.</p><p class="small">Modelos low-poly originales articulados inspirados en tus tres imágenes de referencia, animaciones de reposo, caminar, golpe, impacto y técnica especial. Escenario 3D y controles móviles. Requiere conexión a internet para cargar Three.js.</p><button id="start">COMENZAR PELEA</button></div></div>
+<div id="overlay"><div id="card"><h1>SAINT SEIYA<br>Prueba de combate</h1><p>Seiya se enfrenta a Cassios por la armadura de Pegaso. Prototipo 3D táctil con personajes articulados y animaciones: muévete con el círculo izquierdo, esquiva, bloquea y usa los Meteoros de Pegaso cuando tengas cosmos.</p><p class="small">Modelos low-poly originales articulados inspirados en tus tres imágenes de referencia, animaciones de reposo, caminar, golpe, impacto y técnica especial. Escenario 3D y controles móviles. Requiere conexión a internet para cargar Three.js.</p><button id="start" type="button">COMENZAR PELEA</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const root=document.querySelector('#game');
@@ -147,7 +147,24 @@ function bars(){$('php').style.width=Math.max(0,seiya.userData.hp)+'%';$('pcos')
 bars();
 function damage(target,n){target.userData.hp=Math.max(0,target.userData.hp-n);target.userData.flash=8;target.userData.anim='hit';target.userData.animT=0;burst(target.position.clone().add(new THREE.Vector3(0,1.6,0)),0xffd36b,12);bars();if(target.userData.hp<=0){ended=true;$('center').textContent=target===cass?'¡SEIYA OBTIENE LA ARMADURA DE PEGASO!':'Cassios ha vencido';$('hint').textContent='Pulsa actualizar para volver a intentarlo.'}}
 function playerAttack(special=false){if(!started||ended||attackCooldown>0)return;if(special){if(seiya.userData.cos<35){$('hint').textContent='¡Necesitas al menos 35 de cosmos!';return}seiya.userData.cos-=35;seiya.userData.anim='special';seiya.userData.animT=0;attackCooldown=75;aura.visible=true;burst(seiya.position.clone().add(new THREE.Vector3(0,1.5,0)),0x4feaff,40);$('hint').textContent='¡METEOROS DE PEGASO!';setTimeout(()=>aura.visible=false,1100);if(seiya.position.distanceTo(cass.position)<7){damage(cass,34);cass.position.x+=.8}}else{comboStep=(comboWindow>0?(comboStep%3)+1:1);comboWindow=52;seiya.userData.anim='combo'+comboStep;seiya.userData.animT=0;attackCooldown=comboStep===3?34:19;if(seiya.position.distanceTo(cass.position)<3.7){damage(cass,comboStep===3?15:8);cass.position.x+=comboStep===3?.42:.18}}bars()}
-function enemyAI(dt){if(ended)return;let d=cass.position.distanceTo(seiya.position);if(d>2.25){if(cass.userData.anim==='idle')cass.userData.anim='walk';let dir=seiya.position.clone().sub(cass.position).normalize();cass.position.addScaledVector(dir,.012*dt)}else {if(cass.userData.anim==='walk')cass.userData.anim='idle';if(enemyCooldown<=0){enemyCooldown=95;cass.userData.anim='punch';cass.userData.animT=0;if(!guarding&&dodgeTimer<=0)damage(seiya,10);else seiya.userData.cos=Math.min(100,seiya.userData.cos+8);bars();}}
+function enemyAI(dt){
+ if(ended)return;
+ let d=cass.position.distanceTo(seiya.position);
+ if(d>2.25){
+  if(cass.userData.anim==='idle')cass.userData.anim='walk';
+  let dir=seiya.position.clone().sub(cass.position).normalize();
+  cass.position.addScaledVector(dir,.012*dt);
+ }else{
+  if(cass.userData.anim==='walk')cass.userData.anim='idle';
+  if(enemyCooldown<=0){
+   enemyCooldown=95;
+   cass.userData.anim='punch';cass.userData.animT=0;
+   if(!guarding&&dodgeTimer<=0)damage(seiya,10);
+   else seiya.userData.cos=Math.min(100,seiya.userData.cos+8);
+   bars();
+  }
+ }
+}
 function bindHold(id,fn,off){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);fn()});if(off)el.addEventListener('pointerup',off)}
 bindHold('hit',()=>playerAttack());bindHold('meteor',()=>playerAttack(true));bindHold('guard',()=>{guarding=true;$('hint').textContent='Bloqueo: recuperas un poco de cosmos'},()=>guarding=false);
 bindHold('jump',()=>{if(started&&!ended&&seiya.position.y<.05){seiya.userData.jump=0.22;seiya.userData.anim='jump';seiya.userData.animT=0}});
@@ -158,31 +175,47 @@ stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)})
 function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=35;if(len>max){dx*=max/len;dy*=max/len}nub.style.transform=`translate(${dx}px,${dy}px)`;keys.x=dx/max;keys.z=dy/max}
 function resetStick(){stickId=null;keys.x=keys.z=0;nub.style.transform=''}
 stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
-$('start').onclick=()=>{$('overlay').style.display='none';started=true};
+function startGame(e){if(e)e.preventDefault();started=true;$('overlay').style.display='none';$('hint').textContent='¡Comienza el combate! Acércate a Cassios.';}
+$('start').addEventListener('click',startGame,{passive:false});
+$('start').addEventListener('pointerup',e=>{if(!started)startGame(e)},{passive:false});
 
 function updateFighterAnimation(f,t){
- const u=f.userData, walk=u.anim==='walk', punch=u.anim==='punch', hit=u.anim==='hit', special=u.anim==='special';
+ const u=f.userData;
+ const walk=u.anim==='walk';
+ const punch=u.anim==='punch'||u.anim==='combo1'||u.anim==='combo2'||u.anim==='combo3';
+ const hit=u.anim==='hit', special=u.anim==='special';
+ const dodge=u.anim==='dodge', jumping=u.anim==='jump';
  u.animT+=1;
  const wave=Math.sin(t*.09), step=Math.sin(t*.22);
- let armSwing=walk?step*(f===cass?.27:.42):wave*.035, legSwing=walk?step*(f===cass?.3:.48):0;
- u.armPivots.forEach((a,i)=>{
+ const armSwing=walk?step*(f===cass?.27:.42):wave*.035;
+ const legSwing=walk?step*(f===cass?.3:.48):0;
+ u.armPivots.forEach((arm,i)=>{
   const side=i===0?-1:1;
   let target=armSwing*side;
-  if(punch&&u.animT<18) target=(i===0?-.95:.22);\n  if(u.anim==='combo2'&&u.animT<18)target=(i===1?-.95:.18);\n  if(u.anim==='combo3'&&u.animT<20)target=(i===0?-1.35:.55);\n  if(dodge)target=(i===0?-.7:.7);\n  if(jumping)target=(i===0?-.35:.35);
-  if(special) target=(i===0?-1.15:-.8)+Math.sin(u.animT*.45)*.18;
-  if(hit&&u.animT<12) target=.75*side;
-  a.rotation.x=THREE.MathUtils.lerp(a.rotation.x,target,.22);
-  a.rotation.z=THREE.MathUtils.lerp(a.rotation.z,punch&&i===0?-.35*side:0,.18);
+  if(u.anim==='punch'||u.anim==='combo1')if(u.animT<18)target=(i===0?-.95:.22);
+  if(u.anim==='combo2'&&u.animT<18)target=(i===1?-.95:.18);
+  if(u.anim==='combo3'&&u.animT<20)target=(i===0?-1.35:.55);
+  if(dodge)target=(i===0?-.7:.7);
+  if(jumping)target=(i===0?-.35:.35);
+  if(special)target=(i===0?-1.15:-.8)+Math.sin(u.animT*.45)*.18;
+  if(hit&&u.animT<12)target=.75*side;
+  arm.rotation.x=THREE.MathUtils.lerp(arm.rotation.x,target,.22);
+  arm.rotation.z=THREE.MathUtils.lerp(arm.rotation.z,punch&&i===0?-.35*side:0,.18);
  });
- u.legPivots.forEach((l,i)=>{
+ u.legPivots.forEach((leg,i)=>{
   let target=walk?legSwing*(i===0?1:-1):0;
-  if(hit&&u.animT<10)target=-.25;\n  if(dodge)target=(i===0?-.65:.65);\n  if(jumping)target=-.35;
-  l.rotation.x=THREE.MathUtils.lerp(l.rotation.x,target,.2);
+  if(hit&&u.animT<10)target=-.25;
+  if(dodge)target=(i===0?-.65:.65);
+  if(jumping)target=-.35;
+  leg.rotation.x=THREE.MathUtils.lerp(leg.rotation.x,target,.2);
  });
- if(punch&&u.animT>25)u.anim='idle';\n if(dodge&&u.animT>20)u.anim='idle';\n if(jumping&&u.animT>18)u.anim='idle';
+ if(punch&&u.animT>25)u.anim='idle';
+ if(dodge&&u.animT>20)u.anim='idle';
+ if(jumping&&u.animT>18)u.anim='idle';
  if(hit&&u.animT>15)u.anim='idle';
  if(special&&u.animT>70)u.anim='idle';
- f.rotation.y=THREE.MathUtils.lerp(f.rotation.y, f===seiya?Math.atan2(cass.position.x-f.position.x,cass.position.z-f.position.z):Math.atan2(seiya.position.x-f.position.x,seiya.position.z-f.position.z),.08);
+ const targetY=f===seiya?Math.atan2(cass.position.x-f.position.x,cass.position.z-f.position.z):Math.atan2(seiya.position.x-f.position.x,seiya.position.z-f.position.z);
+ f.rotation.y=THREE.MathUtils.lerp(f.rotation.y,targetY,.08);
 }
 
 function animate(){

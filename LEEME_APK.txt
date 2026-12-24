@@ -1,24 +1,13 @@
-SAINT SEIYA COMBATE — PROYECTO APK 0.4
+SAINT SEIYA COMBATE — PROYECTO APK 0.5 (CORREGIDO)
 
-Este ZIP contiene el juego web 3D integrado en Capacitor y una acción de GitHub que compila un APK Android.
+Corrección principal: se repararon errores de sintaxis JavaScript que impedían que el módulo 3D arrancara y, por tanto, el botón COMENZAR PELEA no respondía. También se reconstruyeron las funciones de IA y animación, y se reforzó el evento táctil/clic del botón de inicio.
 
-IMPORTANTE: este entorno no tiene un Android SDK/Gradle configurado para compilar y firmar aquí un APK instalable. Por eso se entrega el proyecto listo para que GitHub Actions genere el APK; no es todavía un APK binario.
+Incluye: prototipo 3D, modelos low-poly de Seiya y Cassios inspirados en las referencias del usuario, animaciones procedurales, combos, esquiva, bloqueo, salto y Meteoros de Pegaso.
 
-CÓMO GENERAR EL APK DESDE EL CELULAR
-1. Descarga y extrae este ZIP.
-2. Sube el contenido a un repositorio nuevo de GitHub.
-3. Abre la pestaña Actions del repositorio.
-4. Ejecuta “Construir APK Android” (Run workflow).
-5. Cuando termine, entra a la ejecución y descarga el artefacto “saint-seiya-combate-apk”.
-6. Dentro estará app-debug.apk. Descárgalo en Android e instálalo permitiendo la instalación para el navegador/gestor de archivos que uses.
+GENERAR APK
+1. Extrae el ZIP y sube su contenido a un repositorio GitHub.
+2. Entra en Actions y ejecuta “Construir APK Android”.
+3. Descarga el artefacto saint-seiya-combate-apk.
+4. Extrae app-debug.apk e instálalo en Android.
 
-CONTROLES NUEVOS
-- GOLPE: combo de hasta tres golpes.
-- ESQ: esquiva rápida.
-- DEF: bloqueo.
-- SALTO: salto.
-- METEOROS: técnica especial que consume cosmos.
-
-NOTAS
-- El juego usa Three.js desde CDN, así que necesita conexión a internet para cargar el motor 3D.
-- Esta es una compilación debug de prueba, no una publicación final de Play Store.
+NOTAS: este paquete es el proyecto listo para compilar; no es un APK ya compilado. Requiere conexión a internet para descargar Three.js desde jsDelivr.
