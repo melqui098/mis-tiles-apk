@@ -1,0 +1,8 @@
+{
+  "appId": "com.saintseiya.combate",
+  "appName": "Saint Seiya Combate",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

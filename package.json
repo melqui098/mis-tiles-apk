@@ -1,0 +1,17 @@
+{
+  "name": "saint-seiya-combate",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Prototipo m\u00f3vil 3D de Saint Seiya",
+  "scripts": {
+    "build": "echo Web assets ready",
+    "android:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Saint Seiya — Prueba de combate</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d20;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:12px;justify-content:space-between;pointer-events:none;text-shadow:0 2px 4px #000}
+.panel{width:42%;max-width:360px;background:#081326b8;border:1px solid #8cb7ff66;border-radius:10px;padding:8px}
+.name{font-weight:800;font-size:13px;letter-spacing:1px}.bar{height:10px;background:#28354a;border-radius:8px;overflow:hidden;margin:4px 0}.fill{height:100%;width:100%;transition:width .15s}.hp{background:linear-gradient(90deg,#d43b4b,#ff9d65)}.cos{background:linear-gradient(90deg,#157bdb,#6deaff)}
+#center{position:fixed;top:19%;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(18px,4vw,30px);letter-spacing:2px;text-shadow:0 3px 7px #000;pointer-events:none}
+#hint{position:fixed;bottom:118px;left:0;right:0;text-align:center;font-size:12px;color:#d9e7ff;text-shadow:0 2px 4px #000;pointer-events:none}
+#controls{position:fixed;bottom:12px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;gap:8px}
+.cluster{display:flex;gap:7px;align-items:end}.btn{width:clamp(48px,13vw,66px);height:clamp(48px,13vw,66px);border-radius:50%;border:1px solid #b9d7ff99;background:#102d50d9;color:white;font-weight:800;font-size:11px;box-shadow:0 3px 12px #0008;touch-action:none}
+.btn:active{background:#2c8be8}.big{width:clamp(56px,15vw,76px);height:clamp(56px,15vw,76px);background:#7c243bdc}.cosbtn{background:#155d83e8}
+#stick{width:112px;height:112px;border-radius:50%;border:2px solid #b9d7ff66;background:#0c244c88;position:relative;touch-action:none}
+#nub{position:absolute;width:44px;height:44px;left:32px;top:32px;border-radius:50%;background:#9dcaffbb;border:1px solid white}
+#overlay{position:fixed;inset:0;background:#050a16dd;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#card{max-width:480px;background:#101d35;border:1px solid #7daeff66;border-radius:16px;padding:22px;box-shadow:0 15px 50px #0009}
+#card h1{font-size:24px;margin:0 0 8px}#card p{line-height:1.45;color:#d6e5ff;font-size:14px}
+#start{padding:13px 28px;border:0;border-radius:24px;background:#e2b94e;color:#171323;font-weight:900;font-size:16px}
+.small{font-size:11px;color:#9eb7da}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><div class="name">SEIYA · PEGASO</div><div class="bar"><div id="php" class="fill hp"></div></div><div class="bar"><div id="pcos" class="fill cos"></div></div></div>
+ <div class="panel" style="text-align:right"><div class="name">CASSIOS</div><div class="bar"><div id="ehp" class="fill hp"></div></div><div class="bar"><div id="ecos" class="fill cos"></div></div></div>
+</div>
+<div id="center">EL COMBATE POR LA ARMADURA DE PEGASO</div>
+<div id="hint">Derrota a Cassios. ¡Despierta tu cosmos!</div>
+<div id="controls">
+ <div class="cluster"><div id="stick"><div id="nub"></div></div></div>
+ <div class="cluster">
+  <button class="btn" id="guard">DEF</button>
+  <button class="btn" id="dodge">ESQ</button>
+  <button class="btn" id="jump">SALTO</button>
+  <button class="btn big" id="hit">GOLPE</button>
+  <button class="btn cosbtn" id="meteor">METEOROS</button>
+ </div>
+</div>
+<div id="overlay"><div id="card"><h1>SAINT SEIYA<br>Prueba de combate</h1><p>Seiya se enfrenta a Cassios por la armadura de Pegaso. Prototipo 3D táctil con personajes articulados y animaciones: muévete con el círculo izquierdo, esquiva, bloquea y usa los Meteoros de Pegaso cuando tengas cosmos.</p><p class="small">Modelos low-poly originales articulados inspirados en tus tres imágenes de referencia, animaciones de reposo, caminar, golpe, impacto y técnica especial. Escenario 3D y controles móviles. Requiere conexión a internet para cargar Three.js.</p><button id="start">COMENZAR PELEA</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x8bb5d8); scene.fog=new THREE.Fog(0x8bb5d8,24,65);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,120);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x53415b,2));
+const sun=new THREE.DirectionalLight(0xffe5c1,2.4);sun.position.set(-8,15,9);sun.castShadow=true;scene.add(sun);
+const mat=(c,metal=0,rough=.65)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
+const stone=mat(0xb7a58a), darkStone=mat(0x665e59), gold=mat(0xd9ae48,.72,.3), silver=mat(0xb9d5e8,.8,.25), red=mat(0x9d243b), skin=mat(0xd99b77), blue=mat(0x153e83), white=mat(0xe8efff);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(19,64),stone);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;scene.add(floor);
+const ring=new THREE.Mesh(new THREE.RingGeometry(7.4,7.55,64),gold);ring.rotation.x=-Math.PI/2;ring.position.y=.01;scene.add(ring);
+for(let i=0;i<12;i++){let a=i*Math.PI/6;let p=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.2,1.1),darkStone);p.position.set(Math.cos(a)*15,1.1,Math.sin(a)*15);p.rotation.y=-a;p.castShadow=true;scene.add(p)}
+function part(parent,geo,material,pos,scale){let m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function fighter(kind){
+ let g=new THREE.Group();scene.add(g);
+ const isSeiya=kind==='seiya';
+ const skinTone=mat(isSeiya?0xd99a68:0x9b563e);
+ const shirt=mat(0xd5a52f), pants=mat(0x142c55), green=mat(0x31543b,.18,.55);
+ const black=mat(0x111b19,.15,.5), rivet=mat(0x8fc4bd,.35,.35);
+ const hair=mat(isSeiya?0x17151a:0xe4e5e2), eye=mat(0x17131a);
+ const leather=mat(0x242b27,.1,.6), wrap=mat(0xd9c9a8);
+ const armPivots=[], legPivots=[];
+ // torso: Seiya wears his pre-armor yellow training tunic; Cassios has a massive bare torso
+ if(isSeiya){
+  part(g,new THREE.CylinderGeometry(.43,.39,.78,10),shirt,[0,1.83,0]);
+  part(g,new THREE.BoxGeometry(.76,.16,.13),leather,[0,1.48,.37]);
+  part(g,new THREE.CylinderGeometry(.36,.4,.2,10),pants,[0,1.36,0]);
+ }else{
+  part(g,new THREE.CylinderGeometry(.62,.48,.9,12),skinTone,[0,1.88,0],[1.16,1,0.78]);
+  // defined chest and abdominal musculature
+  for(let side of [-1,1]){
+   part(g,new THREE.SphereGeometry(.32,10,8),skinTone,[side*.28,2.13,.39],[1.25,.72,.42]);
+   for(let row=0;row<2;row++)part(g,new THREE.BoxGeometry(.28,.18,.08),skinTone,[side*.16,1.72-row*.2,.39]);
+  }
+  // Cassios' dark leather harness, broad shoulder bands and central medallion
+  let strap1=part(g,new THREE.BoxGeometry(.16,1.55,.12),leather,[-.22,2.03,.48]);strap1.rotation.z=-.42;
+  let strap2=part(g,new THREE.BoxGeometry(.16,1.55,.12),leather,[.22,2.03,.48]);strap2.rotation.z=.42;
+  let across=part(g,new THREE.BoxGeometry(1.45,.2,.12),leather,[0,2.38,.45]);across.rotation.z=.08;
+  part(g,new THREE.SphereGeometry(.2,10,8),skinTone,[0,2.2,.56]);
+  part(g,new THREE.TorusGeometry(.22,.055,6,12),rivet,[0,2.2,.57]);
+  // studded shoulder harness
+  for(let side of [-1,1]){
+   let pad=part(g,new THREE.SphereGeometry(.42,10,8),leather,[side*.72,2.23,0],[1.45,.55,1.1]);
+   for(let j=0;j<4;j++)part(g,new THREE.SphereGeometry(.055,6,6),rivet,[side*(.48+j*.16),2.42,.17]);
+  }
+  // belt with crossed laces
+  part(g,new THREE.CylinderGeometry(.48,.5,.22,10),leather,[0,1.36,0]);
+  for(let side of [-1,1])part(g,new THREE.SphereGeometry(.09,8,6),rivet,[side*.28,1.37,.45]);
+  let lace1=part(g,new THREE.BoxGeometry(.48,.055,.05),wrap,[0,1.37,.49]);lace1.rotation.z=.7;
+  let lace2=part(g,new THREE.BoxGeometry(.48,.055,.05),wrap,[0,1.37,.49]);lace2.rotation.z=-.7;
+ }
+ // neck and head
+ part(g,new THREE.CylinderGeometry(.16,.19,.3,8),skinTone,[0,2.43,0]);
+ part(g,new THREE.SphereGeometry(isSeiya?.31:.39,12,10),skinTone,[0,2.72,0],[1,.98,.92]);
+ part(g,new THREE.SphereGeometry(isSeiya?.35:.4,12,10),hair,[0,2.92,-.06],[1,.55,1]);
+ for(let side of [-1,1])part(g,new THREE.SphereGeometry(.045,6,6),eye,[side*.13,2.73,.29]);
+ if(isSeiya){
+  // swept-back dark hair spikes
+  for(let i=0;i<9;i++){let x=(i-4)*.085;let spike=part(g,new THREE.ConeGeometry(.12,.52+(i%3)*.07,6),hair,[x,3.08,-.06]);spike.rotation.z=(i-4)*-.22;spike.rotation.x=-.35;}
+  part(g,new THREE.SphereGeometry(.075,7,6),gold,[0,2.99,.27]);
+ }else{
+  // Cassios' short white crest
+  for(let i=0;i<4;i++){let spike=part(g,new THREE.ConeGeometry(.09,.38,6),hair,[(i-1.5)*.08,3.17,-.04]);spike.rotation.z=(i-1.5)*-.23;}
+ }
+ // arms and legs are pivoted so procedural animation can drive them
+ for(let side of [-1,1]){
+  let leg=new THREE.Group();leg.position.set(side*(isSeiya?.23:.31),1.36,0);g.add(leg);legPivots.push(leg);
+  part(leg,new THREE.CylinderGeometry(isSeiya?.18:.26,isSeiya?.2:.3,.55,8),isSeiya?pants:skinTone,[0,-.29,0]);
+  part(leg,new THREE.SphereGeometry(isSeiya?.19:.28,8,8),isSeiya?wrap:skinTone,[0,-.55,.02]);
+  part(leg,new THREE.CylinderGeometry(isSeiya?.14:.22,isSeiya?.16:.25,.48,8),isSeiya?pants:skinTone,[0,-.79,0]);
+  part(leg,new THREE.BoxGeometry(isSeiya?.34:.48,.2,.55),isSeiya?wrap:leather,[0,-1.05,.1]);
+  let arm=new THREE.Group();arm.position.set(side*(isSeiya?.53:.83),2.25,0);g.add(arm);armPivots.push(arm);
+  part(arm,new THREE.SphereGeometry(isSeiya?.2:.36,10,8),skinTone,[0,-.18,0],[1,.95,1]);
+  part(arm,new THREE.CylinderGeometry(isSeiya?.14:.25,isSeiya?.16:.29,.48,8),skinTone,[side*.02,-.52,0]);
+  if(isSeiya){
+   part(arm,new THREE.CylinderGeometry(.17,.18,.31,8),wrap,[side*.03,-.78,.02]);
+   part(arm,new THREE.BoxGeometry(.32,.18,.3),wrap,[side*.04,-.98,.05]);
+   // green shoulder cloth on one side, as in the reference outfit
+   if(side===1)part(g,new THREE.SphereGeometry(.31,9,8),green,[.57,2.25,0],[1.35,.62,1]);
+  }else{
+   part(arm,new THREE.CylinderGeometry(.27,.29,.36,8),leather,[side*.03,-.79,.02]);
+   part(arm,new THREE.SphereGeometry(.29,8,8),leather,[side*.04,-1.02,.05]);
+  }
+ }
+ // Cassios is substantially taller and broader than Seiya
+ g.scale.setScalar(isSeiya?1:1.22);
+ g.userData.kind=kind;g.userData.hp=isSeiya?100:130;g.userData.cos=100;g.userData.max=isSeiya?100:130;
+ g.userData.armPivots=armPivots;g.userData.legPivots=legPivots;
+ g.userData.anim='idle';g.userData.animT=0;g.userData.baseY=0;g.userData.hit=0;g.userData.flash=0;
+ return g;
+}
+const seiya=fighter('seiya'), cass=fighter('cassios');seiya.position.set(-3,0,0);cass.position.set(3,0,0);
+const auraMat=new THREE.MeshBasicMaterial({color:0x4fd9ff,transparent:true,opacity:.28,side:THREE.DoubleSide});
+function auraFor(f){let a=new THREE.Mesh(new THREE.SphereGeometry(1.7,16,12),auraMat.clone());a.scale.set(.7,1.2,.7);a.position.y=1.6;f.add(a);return a}
+const aura=auraFor(seiya);aura.visible=false;
+const particles=[];
+function burst(pos,color=0x5eeaff,count=18){for(let i=0;i<count;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(.07,6,6),new THREE.MeshBasicMaterial({color}));m.position.copy(pos);scene.add(m);particles.push({m,v:new THREE.Vector3((Math.random()-.5)*.22,Math.random()*.22,(Math.random()-.5)*.22),life:35})}}
+let keys={x:0,z:0},guarding=false,started=false,ended=false,attackCooldown=0,enemyCooldown=70,flash=0,gameTime=0,comboStep=0,comboWindow=0,dodgeTimer=0,hitStop=0;
+const $=id=>document.getElementById(id);
+function bars(){$('php').style.width=Math.max(0,seiya.userData.hp)+'%';$('pcos').style.width=seiya.userData.cos+'%';$('ehp').style.width=Math.max(0,cass.userData.hp/130*100)+'%';$('ecos').style.width=cass.userData.cos+'%'}
+bars();
+function damage(target,n){target.userData.hp=Math.max(0,target.userData.hp-n);target.userData.flash=8;target.userData.anim='hit';target.userData.animT=0;burst(target.position.clone().add(new THREE.Vector3(0,1.6,0)),0xffd36b,12);bars();if(target.userData.hp<=0){ended=true;$('center').textContent=target===cass?'¡SEIYA OBTIENE LA ARMADURA DE PEGASO!':'Cassios ha vencido';$('hint').textContent='Pulsa actualizar para volver a intentarlo.'}}
+function playerAttack(special=false){if(!started||ended||attackCooldown>0)return;if(special){if(seiya.userData.cos<35){$('hint').textContent='¡Necesitas al menos 35 de cosmos!';return}seiya.userData.cos-=35;seiya.userData.anim='special';seiya.userData.animT=0;attackCooldown=75;aura.visible=true;burst(seiya.position.clone().add(new THREE.Vector3(0,1.5,0)),0x4feaff,40);$('hint').textContent='¡METEOROS DE PEGASO!';setTimeout(()=>aura.visible=false,1100);if(seiya.position.distanceTo(cass.position)<7){damage(cass,34);cass.position.x+=.8}}else{comboStep=(comboWindow>0?(comboStep%3)+1:1);comboWindow=52;seiya.userData.anim='combo'+comboStep;seiya.userData.animT=0;attackCooldown=comboStep===3?34:19;if(seiya.position.distanceTo(cass.position)<3.7){damage(cass,comboStep===3?15:8);cass.position.x+=comboStep===3?.42:.18}}bars()}
+function enemyAI(dt){if(ended)return;let d=cass.position.distanceTo(seiya.position);if(d>2.25){if(cass.userData.anim==='idle')cass.userData.anim='walk';let dir=seiya.position.clone().sub(cass.position).normalize();cass.position.addScaledVector(dir,.012*dt)}else {if(cass.userData.anim==='walk')cass.userData.anim='idle';if(enemyCooldown<=0){enemyCooldown=95;cass.userData.anim='punch';cass.userData.animT=0;if(!guarding&&dodgeTimer<=0)damage(seiya,10);else seiya.userData.cos=Math.min(100,seiya.userData.cos+8);bars();}}
+function bindHold(id,fn,off){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);fn()});if(off)el.addEventListener('pointerup',off)}
+bindHold('hit',()=>playerAttack());bindHold('meteor',()=>playerAttack(true));bindHold('guard',()=>{guarding=true;$('hint').textContent='Bloqueo: recuperas un poco de cosmos'},()=>guarding=false);
+bindHold('jump',()=>{if(started&&!ended&&seiya.position.y<.05){seiya.userData.jump=0.22;seiya.userData.anim='jump';seiya.userData.animT=0}});
+bindHold('dodge',()=>{if(started&&!ended&&dodgeTimer<=0){dodgeTimer=38;seiya.userData.anim='dodge';seiya.userData.animT=0;seiya.position.x+=seiya.position.x<cass.position.x?-0.9:0.9;seiya.userData.cos=Math.min(100,seiya.userData.cos+4);bars()}});
+const stick=$('stick'),nub=$('nub');let stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});
+function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=35;if(len>max){dx*=max/len;dy*=max/len}nub.style.transform=`translate(${dx}px,${dy}px)`;keys.x=dx/max;keys.z=dy/max}
+function resetStick(){stickId=null;keys.x=keys.z=0;nub.style.transform=''}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+$('start').onclick=()=>{$('overlay').style.display='none';started=true};
+
+function updateFighterAnimation(f,t){
+ const u=f.userData, walk=u.anim==='walk', punch=u.anim==='punch', hit=u.anim==='hit', special=u.anim==='special';
+ u.animT+=1;
+ const wave=Math.sin(t*.09), step=Math.sin(t*.22);
+ let armSwing=walk?step*(f===cass?.27:.42):wave*.035, legSwing=walk?step*(f===cass?.3:.48):0;
+ u.armPivots.forEach((a,i)=>{
+  const side=i===0?-1:1;
+  let target=armSwing*side;
+  if(punch&&u.animT<18) target=(i===0?-.95:.22);\n  if(u.anim==='combo2'&&u.animT<18)target=(i===1?-.95:.18);\n  if(u.anim==='combo3'&&u.animT<20)target=(i===0?-1.35:.55);\n  if(dodge)target=(i===0?-.7:.7);\n  if(jumping)target=(i===0?-.35:.35);
+  if(special) target=(i===0?-1.15:-.8)+Math.sin(u.animT*.45)*.18;
+  if(hit&&u.animT<12) target=.75*side;
+  a.rotation.x=THREE.MathUtils.lerp(a.rotation.x,target,.22);
+  a.rotation.z=THREE.MathUtils.lerp(a.rotation.z,punch&&i===0?-.35*side:0,.18);
+ });
+ u.legPivots.forEach((l,i)=>{
+  let target=walk?legSwing*(i===0?1:-1):0;
+  if(hit&&u.animT<10)target=-.25;\n  if(dodge)target=(i===0?-.65:.65);\n  if(jumping)target=-.35;
+  l.rotation.x=THREE.MathUtils.lerp(l.rotation.x,target,.2);
+ });
+ if(punch&&u.animT>25)u.anim='idle';\n if(dodge&&u.animT>20)u.anim='idle';\n if(jumping&&u.animT>18)u.anim='idle';
+ if(hit&&u.animT>15)u.anim='idle';
+ if(special&&u.animT>70)u.anim='idle';
+ f.rotation.y=THREE.MathUtils.lerp(f.rotation.y, f===seiya?Math.atan2(cass.position.x-f.position.x,cass.position.z-f.position.z):Math.atan2(seiya.position.x-f.position.x,seiya.position.z-f.position.z),.08);
+}
+
+function animate(){
+ requestAnimationFrame(animate);let dt=1;
+ if(started&&!ended){
+  gameTime++;attackCooldown=Math.max(0,attackCooldown-1);enemyCooldown--;comboWindow=Math.max(0,comboWindow-1);dodgeTimer=Math.max(0,dodgeTimer-1);
+  seiya.position.x+=keys.x*.075;seiya.position.z+=keys.z*.075;
+  seiya.position.x=THREE.MathUtils.clamp(seiya.position.x,-8,8);seiya.position.z=THREE.MathUtils.clamp(seiya.position.z,-6,6);
+  if(seiya.userData.jump>0){seiya.position.y+=seiya.userData.jump;seiya.userData.jump-=.012;if(seiya.position.y<0)seiya.position.y=0}
+  else if(seiya.position.y>0)seiya.position.y=Math.max(0,seiya.position.y-.12);
+  seiya.userData.cos=Math.min(100,seiya.userData.cos+.035);
+  if(seiya.userData.anim==='idle'||seiya.userData.anim==='walk'){
+   seiya.userData.anim=(Math.abs(keys.x)+Math.abs(keys.z)>.12)?'walk':'idle';
+  }
+  updateFighterAnimation(seiya,gameTime);
+  updateFighterAnimation(cass,gameTime);
+  enemyAI(dt);
+  let mid=seiya.position.clone().add(cass.position).multiplyScalar(.5);camera.position.lerp(new THREE.Vector3(mid.x,7,mid.z+12),.035);camera.lookAt(mid.x,1.2,mid.z);
+ }
+ for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.m.position.add(p.v);p.life--;p.m.scale.multiplyScalar(.97);if(p.life<=0){scene.remove(p.m);particles.splice(i,1)}}
+ renderer.render(scene,camera);
+}
+camera.position.set(0,7,13);camera.lookAt(0,1,0);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
